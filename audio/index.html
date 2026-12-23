@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>音频格式转换与压缩 — FormatFactory Static Studio</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="back-link" href="../index.html" data-i18n="backHome" data-i18n-title="backHomeTitle">← 首页</a>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <div>
+            <h1 data-i18n="title">音频格式转换与压缩</h1>
+            <p data-i18n="subtitle">支持 MP3 / WAV / OGG / AAC / FLAC / Opus 互转、视频提音、目标大小压缩与波形试听</p>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-pill" id="engineStatusBadge"><span class="dot"></span><span id="engineStatusText"></span></span>
+        <button class="btn-icon" id="langBtn" type="button" data-i18n="langToggle">EN</button>
+        <button class="btn-icon" id="themeBtn" type="button">浅色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Settings Panel -->
+    <aside class="panel settings-panel">
+      <div class="panel-header">
+        <h2 data-i18n="panelTitle">音频参数配置</h2>
+        <button class="btn-ghost btn-xs" id="resetBtn" type="button" data-i18n="resetBtn">重置</button>
+      </div>
+
+      <div class="field">
+        <label for="engineSelect" data-i18n="engineLabel">处理引擎</label>
+        <select id="engineSelect">
+          <option value="ffmpeg" selected data-i18n="engFfmpeg">FFmpeg.wasm 全能引擎（支持全部格式与视频提音）</option>
+          <option value="webaudio" data-i18n="engWebAudio">Web Audio + lamejs 极速引擎（瞬时启动，MP3 / WAV）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="outputFormat" data-i18n="outputFormatLabel">输出格式</label>
+        <select id="outputFormat">
+          <option value="mp3" selected data-i18n="fmtMp3">MP3（通用高兼容）</option>
+          <option value="wav" data-i18n="fmtWav">WAV（无损 PCM 16-bit）</option>
+          <option value="ogg" data-i18n="fmtOgg">OGG Vorbis（开源高压缩）</option>
+          <option value="m4a" data-i18n="fmtM4a">M4A / AAC（苹果与移动设备推荐）</option>
+          <option value="flac" data-i18n="fmtFlac">FLAC（无损压缩）</option>
+          <option value="opus" data-i18n="fmtOpus">Opus（语音/播客极致压缩）</option>
+        </select>
+        <p class="hint" id="formatHint"></p>
+      </div>
+
+      <div class="field" id="compressModeField">
+        <label data-i18n="compressModeLabel">压缩方式</label>
+        <div class="segmented" role="group">
+          <button type="button" class="seg-btn active" data-mode="bitrate" data-i18n="modeBitrate">按目标码率</button>
+          <button type="button" class="seg-btn" data-mode="target" data-i18n="modeTarget">按目标体积 (MB)</button>
+        </div>
+      </div>
+
+      <div class="field" id="bitrateField">
+        <label for="bitrateSelect" data-i18n="bitrateLabel">音频码率（Bitrate）</label>
+        <select id="bitrateSelect">
+          <option value="48" data-i18n="br48">48 kbps（语音超小体积）</option>
+          <option value="64" data-i18n="br64">64 kbps（播客/有声书）</option>
+          <option value="96" data-i18n="br96">96 kbps（轻量压缩）</option>
+          <option value="128" selected data-i18n="br128">128 kbps（均衡推荐）</option>
+          <option value="192" data-i18n="br192">192 kbps（较高音质）</option>
+          <option value="256" data-i18n="br256">256 kbps（高音质）</option>
+          <option value="320" data-i18n="br320">320 kbps（极高音质）</option>
+        </select>
+      </div>
+
+      <div class="field" id="targetSizeField" hidden>
+        <div class="label-row">
+          <label for="targetMB" data-i18n="targetMBLabel">目标文件大小 (MB)</label>
+          <span class="hint-inline" data-i18n="targetMBHint">自动按时长反算码率</span>
+        </div>
+        <div class="inline-row">
+          <input type="number" id="targetMB" min="0.1" max="500" step="0.1" value="2" />
+          <span class="unit">MB</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-mb="0.5">0.5 MB</button>
+          <button type="button" class="chip" data-mb="1">1 MB</button>
+          <button type="button" class="chip" data-mb="2">2 MB</button>
+          <button type="button" class="chip" data-mb="5">5 MB</button>
+          <button type="button" class="chip" data-mb="10">10 MB</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sampleRateSelect" data-i18n="sampleRateLabel">采样率</label>
+          <select id="sampleRateSelect">
+            <option value="orig" selected data-i18n="srOrig">保持原始</option>
+            <option value="16000" data-i18n="sr16">16 kHz（语音）</option>
+            <option value="22050" data-i18n="sr22">22.05 kHz</option>
+            <option value="44100" data-i18n="sr44">44.1 kHz（CD）</option>
+            <option value="48000" data-i18n="sr48">48 kHz（影音）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="channelsSelect" data-i18n="channelsLabel">声道</label>
+          <select id="channelsSelect">
+            <option value="orig" selected data-i18n="chOrig">保持原始</option>
+            <option value="1" data-i18n="chMono">单声道（省体积）</option>
+            <option value="2" data-i18n="chStereo">立体声</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="volumeRange" data-i18n="volumeLabel">音量增益</label>
+          <strong class="value-badge" id="volumeValue">0 dB</strong>
+        </div>
+        <input type="range" id="volumeRange" min="-12" max="12" step="1" value="0" />
+        <label class="checkbox-row" id="loudnormRow">
+          <input type="checkbox" id="loudnormCheck" />
+          <span data-i18n="loudnormLabel">启用响度均衡（FFmpeg loudnorm）</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label data-i18n="trimLabel">片段裁剪（秒，留空保留全程）</label>
+        <div class="grid-2">
+          <input type="number" id="trimStart" min="0" step="0.1" data-i18n-placeholder="trimStartPlaceholder" />
+          <input type="number" id="trimEnd" min="0" step="0.1" data-i18n-placeholder="trimEndPlaceholder" />
+        </div>
+      </div>
+
+      <div class="action-stack">
+        <button class="btn-primary" id="convertAllBtn" type="button" disabled data-i18n="convertAll">开始批量转换 / 压缩</button>
+        <button class="btn-secondary" id="downloadZipBtn" type="button" disabled data-i18n="downloadZip">打包下载全部 (.zip)</button>
+      </div>
+    </aside>
+
+    <!-- Right Workspace -->
+    <section class="workspace">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" data-i18n-aria="dropAria">
+        <input type="file" id="fileInput" accept="audio/*,video/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.opus,.webm,.wma,.mp4,.mov,.mkv" multiple hidden />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <h3 data-i18n="dropTitle">拖拽音频（或视频提取音轨）到此处，或点击选择文件</h3>
+        <p data-i18n="dropDesc">支持批量处理 MP3、WAV、FLAC、OGG、M4A/AAC、Opus、WebM 及 MP4/MOV/MKV 视频提音</p>
+      </div>
+
+      <div class="stats-bar" id="statsBar" hidden>
+        <div class="stat-item">
+          <span data-i18n="statProgress">文件进度</span>
+          <strong id="statCount">0 / 0</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statOrig">原始总大小</span>
+          <strong id="statOrig">0 B</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statOut">输出总大小</span>
+          <strong id="statOut">-</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statSaved">累计节省</span>
+          <strong id="statSaved" class="accent-text">-</strong>
+        </div>
+        <div class="stats-actions">
+          <button class="btn-ghost btn-xs" id="clearAllBtn" type="button" data-i18n="clearAll">清空列表</button>
+        </div>
+      </div>
+
+      <div class="file-list" id="fileList">
+        <div class="empty-state" id="emptyState" data-i18n="emptyState">
+          添加音频文件后可查看波形与时长，点击左侧「开始批量转换 / 压缩」即可本地离线处理。
+        </div>
+      </div>
+
+      <details class="log-panel" id="logPanel">
+        <summary data-i18n="logSummary">运行日志（FFmpeg / 编码详情）</summary>
+        <pre id="logOutput" data-i18n="logWaiting">等待任务启动...</pre>
+      </details>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./libs/jszip.min.js"></script>
+  <script src="./libs/lame.min.js"></script>
+  <script src="./libs/ffmpeg/ffmpeg-static.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

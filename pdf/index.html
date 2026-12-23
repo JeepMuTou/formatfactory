@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF 格式转换与压缩 — FormatFactory Static Studio</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="back-link" href="../index.html" data-i18n="backHome" data-i18n-title="backHomeTitle">← 首页</a>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </span>
+          <div>
+            <h1 data-i18n="title">PDF 格式转换与压缩</h1>
+            <p data-i18n="subtitle">本地离线引擎：QPDF 无损结构压缩、DPI/目标体积强力压缩、PDF ⇄ 图片互转与合并拆分</p>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-pill"><span class="dot"></span><span data-i18n="localBadge">100% 本地处理</span></span>
+        <button class="btn-icon" id="langBtn" type="button" data-i18n="langToggle">EN</button>
+        <button class="btn-icon" id="themeBtn" type="button">浅色</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mode Navigation Tabs -->
+  <nav class="tabs-bar" data-i18n-aria="tabsAria">
+    <div class="tabs-inner">
+      <button type="button" class="tab-btn active" data-tab="compress" data-i18n="tabCompress">PDF 体积压缩</button>
+      <button type="button" class="tab-btn" data-tab="pdf2word" data-i18n="tabPdf2Word">PDF 转 Word</button>
+      <button type="button" class="tab-btn" data-tab="pdf2img" data-i18n="tabPdf2Img">PDF 转图片</button>
+      <button type="button" class="tab-btn" data-tab="img2pdf" data-i18n="tabImg2Pdf">图片转 PDF</button>
+      <button type="button" class="tab-btn" data-tab="merge" data-i18n="tabMerge">PDF 合并与拆分</button>
+    </div>
+  </nav>
+
+  <!-- TAB 1: COMPRESS PDF -->
+  <section class="tab-pane active" id="pane-compress">
+    <div class="layout">
+      <aside class="panel settings-panel">
+        <div class="panel-header">
+          <h2 data-i18n="cPanelTitle">压缩策略</h2>
+        </div>
+
+        <div class="field">
+          <label for="compressStrategy" data-i18n="cStrategyLabel">压缩引擎与模式</label>
+          <select id="compressStrategy">
+            <option value="lossless" data-i18n="cOptLossless">无损结构优化（QPDF / 保留全部文字与矢量）</option>
+            <option value="raster" selected data-i18n="cOptRaster">智能画质重采样（大幅缩小扫描件/含图 PDF）</option>
+            <option value="target" data-i18n="cOptTarget">按目标体积 (MB) 自动压缩</option>
+          </select>
+          <p class="hint" id="compressHint"></p>
+        </div>
+
+        <div id="rasterOptions" class="stack-14">
+          <div class="field">
+            <label for="compressDpi" data-i18n="cDpiLabel">页面渲染清晰度 (DPI)</label>
+            <select id="compressDpi">
+              <option value="72" data-i18n="dpi72">72 DPI（屏幕浏览 / 最小体积）</option>
+              <option value="96" data-i18n="dpi96">96 DPI（网页轻阅读）</option>
+              <option value="120" selected data-i18n="dpi120">120 DPI（清晰与体积均衡）</option>
+              <option value="150" data-i18n="dpi150">150 DPI（高清阅读/打印）</option>
+              <option value="200" data-i18n="dpi200">200 DPI（极高清晰度）</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="compressQuality" data-i18n="cQualityLabel">图片压缩质量</label>
+              <strong class="value-badge" id="compressQualityVal">72%</strong>
+            </div>
+            <input type="range" id="compressQuality" min="25" max="95" step="1" value="72" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="compressGrayscale" />
+            <span data-i18n="cGrayLabel">转为灰度黑白文档（进一步缩小扫描件体积）</span>
+          </label>
+        </div>
+
+        <div id="targetOptions" class="stack-14" hidden>
+          <div class="field">
+            <div class="label-row">
+              <label for="pdfTargetMB" data-i18n="cTargetMBLabel">目标最大体积 (MB)</label>
+              <span class="hint-inline" data-i18n="cTargetMBHint">自动多档尝试直至达标</span>
+            </div>
+            <div class="inline-row">
+              <input type="number" id="pdfTargetMB" min="0.1" max="500" step="0.1" value="2" />
+              <span class="unit">MB</span>
+            </div>
+            <div class="chip-row">
+              <button type="button" class="chip" data-pdfmb="0.5">0.5 MB</button>
+              <button type="button" class="chip" data-pdfmb="1">1 MB</button>
+              <button type="button" class="chip" data-pdfmb="2">2 MB</button>
+              <button type="button" class="chip" data-pdfmb="5">5 MB</button>
+              <button type="button" class="chip" data-pdfmb="10">10 MB</button>
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="targetGrayscale" />
+            <span data-i18n="cTargetGrayLabel">允许灰度模式以达到更低体积</span>
+          </label>
+        </div>
+
+        <div class="action-stack">
+          <button class="btn-primary" id="runCompressBtn" type="button" disabled data-i18n="cRunBtn">开始批量压缩 PDF</button>
+          <button class="btn-secondary" id="zipCompressBtn" type="button" disabled data-i18n="cZipBtn">打包下载全部 (.zip)</button>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="dropzone" id="compressDrop" tabindex="0" role="button">
+          <input type="file" id="compressInput" accept="application/pdf,.pdf" multiple hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h3 data-i18n="cDropTitle">拖拽一个或多个 PDF 文件到此处进行压缩</h3>
+          <p data-i18n="cDropDesc">支持 QPDF 无损流重组（保留文字可选）以及可控 DPI / 目标体积强力瘦身</p>
+        </div>
+
+        <div class="stats-bar" id="compressStats" hidden>
+          <div class="stat-item"><span data-i18n="statFiles">文件数</span><strong id="cStatCount">0 / 0</strong></div>
+          <div class="stat-item"><span data-i18n="statOrig">原始总大小</span><strong id="cStatOrig">0 B</strong></div>
+          <div class="stat-item"><span data-i18n="statOut">压缩后总大小</span><strong id="cStatOut">-</strong></div>
+          <div class="stat-item"><span data-i18n="statSaved">累计节省</span><strong id="cStatSaved" class="ok-text">-</strong></div>
+          <div class="stats-actions">
+            <button class="btn-ghost btn-xs" id="clearCompressBtn" type="button" data-i18n="clearList">清空列表</button>
+          </div>
+        </div>
+
+        <div class="file-list" id="compressList">
+          <div class="empty-state" id="compressEmpty" data-i18n="cEmpty">还没有添加 PDF 文件。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PDF TO WORD (.docx) -->
+  <section class="tab-pane" id="pane-pdf2word">
+    <div class="layout">
+      <aside class="panel settings-panel">
+        <div class="panel-header"><h2 data-i18n="p2wPanelTitle">PDF 转 Word (.docx)</h2></div>
+
+        <div class="field">
+          <label for="p2wMode" data-i18n="p2wModeLabel">转换模式</label>
+          <select id="p2wMode">
+            <option value="layout" selected data-i18n="p2wModeLayout">智能排版还原（可编辑段落/标题/表格/图片）</option>
+            <option value="plain" data-i18n="p2wModePlain">纯文本重排（简洁可编辑段落与列表）</option>
+            <option value="image" data-i18n="p2wModeImage">保真图文页面（扫描件/复杂版式不跑版）</option>
+          </select>
+          <p class="hint" id="p2wHint"></p>
+        </div>
+
+        <div id="p2wEditableOpts" class="stack-14">
+          <div class="field">
+            <label for="p2wHeadersFooters" data-i18n="p2wHfLabel">页眉与页脚</label>
+            <select id="p2wHeadersFooters">
+              <option value="word" selected data-i18n="p2wHfWord">转为 Word 原生页眉页脚</option>
+              <option value="text" data-i18n="p2wHfText">保留为正文文字</option>
+              <option value="remove" data-i18n="p2wHfRemove">移除重复页眉页脚</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="p2wPageBreaks" data-i18n="p2wBreakLabel">分页符策略</label>
+            <select id="p2wPageBreaks">
+              <option value="auto" selected data-i18n="p2wBreakAuto">智能分页（推荐）</option>
+              <option value="all" data-i18n="p2wBreakAll">每页 PDF 后强制分页</option>
+              <option value="none" data-i18n="p2wBreakNone">不插入分页符（连续流）</option>
+            </select>
+          </div>
+          <label class="checkbox-row" id="p2wImagesRow">
+            <input type="checkbox" id="p2wKeepImages" checked />
+            <span data-i18n="p2wKeepImages">保留并嵌入 PDF 中的图片</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="p2wDehyphenate" checked />
+            <span data-i18n="p2wDehyphenate">自动合并英文行尾断词连字符</span>
+          </label>
+          <div class="field">
+            <label for="p2wPassword" data-i18n="p2wPassLabel">PDF 密码（加密文档可选填）</label>
+            <input type="password" id="p2wPassword" data-i18n-placeholder="p2wPassPlaceholder" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="p2wImageOpts" class="stack-14" hidden>
+          <div class="field">
+            <label for="p2wDpi" data-i18n="p2wDpiLabel">页面渲染清晰度 (DPI)</label>
+            <select id="p2wDpi">
+              <option value="120" data-i18n="p2wDpi120">120 DPI（体积较小）</option>
+              <option value="150" selected data-i18n="p2wDpi150">150 DPI（清晰均衡推荐）</option>
+              <option value="200" data-i18n="p2wDpi200">200 DPI（高清保真）</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="p2wJpgQuality" data-i18n="p2wQualityLabel">页面图片质量</label>
+              <strong class="value-badge" id="p2wJpgQualityVal">86%</strong>
+            </div>
+            <input type="range" id="p2wJpgQuality" min="50" max="98" step="1" value="86" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="p2wRange" data-i18n="p2wRangeLabel">转换页码范围（留空转换全部页）</label>
+          <input type="text" id="p2wRange" data-i18n-placeholder="rangePlaceholder" />
+        </div>
+
+        <div class="action-stack">
+          <button class="btn-primary" id="runP2wBtn" type="button" disabled data-i18n="p2wRunBtn">开始批量转为 Word (.docx)</button>
+          <button class="btn-secondary" id="zipP2wBtn" type="button" disabled data-i18n="p2wZipBtn">打包下载全部 (.zip)</button>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="dropzone" id="p2wDrop" tabindex="0" role="button">
+          <input type="file" id="p2wInput" accept="application/pdf,.pdf" multiple hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5 1.5-3.5L12.5 18 14 13"/></svg>
+          </div>
+          <h3 data-i18n="p2wDropTitle">拖入一个或多个 PDF 文件转换为 Word (.docx)</h3>
+          <p data-i18n="p2wDropDesc">基于 MIT 开源 pdf-to-docx-browser 引擎，纯前端离线还原段落、标题、表格与图片；扫描件可一键切至保真图文模式</p>
+        </div>
+
+        <div class="stats-bar" id="p2wStats" hidden>
+          <div class="stat-item"><span data-i18n="statFiles">文件数</span><strong id="wStatCount">0 / 0</strong></div>
+          <div class="stat-item"><span data-i18n="statOrig">原始总大小</span><strong id="wStatOrig">0 B</strong></div>
+          <div class="stat-item"><span data-i18n="p2wStatOut">Word 总大小</span><strong id="wStatOut">-</strong></div>
+          <div class="stats-actions">
+            <button class="btn-ghost btn-xs" id="clearP2wBtn" type="button" data-i18n="clearList">清空列表</button>
+          </div>
+        </div>
+
+        <div class="file-list" id="p2wList">
+          <div class="empty-state" id="p2wEmpty" data-i18n="p2wEmpty">还没有添加 PDF 文件。添加后点击左侧按钮即可离线生成标准 Word (.docx) 文档。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PDF TO IMAGES -->
+  <section class="tab-pane" id="pane-pdf2img">
+    <div class="layout">
+      <aside class="panel settings-panel">
+        <div class="panel-header"><h2 data-i18n="p2iPanelTitle">PDF 转图片参数</h2></div>
+
+        <div class="field">
+          <label for="p2iFormat" data-i18n="p2iFormatLabel">输出图片格式</label>
+          <select id="p2iFormat">
+            <option value="image/png" selected data-i18n="p2iFmtPng">PNG（清晰文字无锯齿推荐）</option>
+            <option value="image/jpeg" data-i18n="p2iFmtJpg">JPEG / JPG（体积更小）</option>
+            <option value="image/webp" data-i18n="p2iFmtWebp">WebP（高压缩推荐）</option>
+          </select>
+        </div>
+
+        <div class="field" id="p2iQualityField" hidden>
+          <div class="label-row">
+            <label for="p2iQuality" data-i18n="p2iQualityLabel">图片质量</label>
+            <strong class="value-badge" id="p2iQualityVal">88%</strong>
+          </div>
+          <input type="range" id="p2iQuality" min="30" max="100" value="88" />
+        </div>
+
+        <div class="field">
+          <label for="p2iScale" data-i18n="p2iScaleLabel">输出分辨率倍率</label>
+          <select id="p2iScale">
+            <option value="1" data-i18n="scale1">1.0×（72 DPI，快速预览）</option>
+            <option value="1.5" data-i18n="scale15">1.5×（108 DPI，标准）</option>
+            <option value="2" selected data-i18n="scale2">2.0×（144 DPI，高清推荐）</option>
+            <option value="3" data-i18n="scale3">3.0×（216 DPI，超清印刷）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="p2iRange" data-i18n="p2iRangeLabel">导出页码范围（留空导出全部页）</label>
+          <input type="text" id="p2iRange" data-i18n-placeholder="rangePlaceholder" />
+          <p class="hint" id="p2iDocInfo"></p>
+        </div>
+
+        <div class="action-stack">
+          <button class="btn-primary" id="runP2iBtn" type="button" disabled data-i18n="p2iRunBtn">开始渲染导出图片</button>
+          <button class="btn-secondary" id="zipP2iBtn" type="button" disabled data-i18n="p2iZipBtn">打包下载全部图片 (.zip)</button>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="dropzone" id="p2iDrop" tabindex="0" role="button">
+          <input type="file" id="p2iInput" accept="application/pdf,.pdf" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <h3 data-i18n="p2iDropTitle">拖入一份 PDF 文件以逐页导出高清图片</h3>
+          <p data-i18n="p2iDropDesc">支持指定页码范围、自由选择 PNG / JPG / WebP 格式并一键 ZIP 打包下载</p>
+        </div>
+
+        <div class="progress-card" id="p2iProgressCard" hidden>
+          <div class="label-row">
+            <span id="p2iProgressText"></span>
+            <strong id="p2iProgressPct">0%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="p2iProgressFill"></div></div>
+        </div>
+
+        <div class="gallery-grid" id="p2iGallery"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: IMAGES TO PDF -->
+  <section class="tab-pane" id="pane-img2pdf">
+    <div class="layout">
+      <aside class="panel settings-panel">
+        <div class="panel-header"><h2 data-i18n="i2pPanelTitle">图片转 PDF 参数</h2></div>
+
+        <div class="field">
+          <label for="i2pPageSize" data-i18n="i2pPageSizeLabel">页面尺寸</label>
+          <select id="i2pPageSize">
+            <option value="fit" selected data-i18n="psFit">自适应每张图片原尺寸（无白边）</option>
+            <option value="a4_p" data-i18n="psA4P">A4 纵向（595 × 842 pt）</option>
+            <option value="a4_l" data-i18n="psA4L">A4 横向（842 × 595 pt）</option>
+            <option value="letter_p" data-i18n="psLetterP">Letter 纵向（612 × 792 pt）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="i2pMargin" data-i18n="i2pMarginLabel">页边距</label>
+          <select id="i2pMargin">
+            <option value="0" selected data-i18n="m0">无边距（0 pt）</option>
+            <option value="18" data-i18n="m18">紧凑边距（18 pt）</option>
+            <option value="36" data-i18n="m36">标准边距（36 pt）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="i2pQuality" data-i18n="i2pQualityLabel">图片嵌入质量（控制 PDF 体积）</label>
+            <strong class="value-badge" id="i2pQualityVal">88%</strong>
+          </div>
+          <input type="range" id="i2pQuality" min="35" max="100" value="88" />
+          <p class="hint" data-i18n="i2pQualityHint">100% 尽量保留无损 PNG；低于 100% 自动转为高画质 JPEG 以显著减小 PDF 体积。</p>
+        </div>
+
+        <div class="field">
+          <label for="i2pFilename" data-i18n="i2pFilenameLabel">输出文件名</label>
+          <input type="text" id="i2pFilename" value="images_merged.pdf" />
+        </div>
+
+        <div class="action-stack">
+          <button class="btn-primary" id="runI2pBtn" type="button" disabled data-i18n="i2pRunBtn">生成并下载 PDF</button>
+          <button class="btn-ghost" id="clearI2pBtn" type="button" data-i18n="i2pClearBtn">清空图片列表</button>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="dropzone" id="i2pDrop" tabindex="0" role="button">
+          <input type="file" id="i2pInput" accept="image/*" multiple hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <h3 data-i18n="i2pDropTitle">拖入多张图片合成一份 PDF</h3>
+          <p data-i18n="i2pDropDesc">支持 JPG、PNG、WebP、BMP、GIF，可自由调整每页顺序</p>
+        </div>
+
+        <div class="result-banner" id="i2pResult" hidden></div>
+        <div class="file-list" id="i2pList">
+          <div class="empty-state" id="i2pEmpty" data-i18n="i2pEmpty">添加图片后可点击「上移 / 下移」排列顺序并生成 PDF。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MERGE & SPLIT PDF -->
+  <section class="tab-pane" id="pane-merge">
+    <div class="split-2col">
+      <!-- Merge -->
+      <div class="panel stack-14">
+        <div class="panel-header">
+          <h2 data-i18n="mTitle">多份 PDF 合并</h2>
+          <button class="btn-ghost btn-xs" id="clearMergeBtn" type="button" data-i18n="clearShort">清空</button>
+        </div>
+        <div class="dropzone compact" id="mergeDrop" tabindex="0" role="button">
+          <input type="file" id="mergeInput" accept="application/pdf,.pdf" multiple hidden />
+          <h3 data-i18n="mDropTitle">点击或拖入多个 PDF 文件</h3>
+          <p data-i18n="mDropDesc">按列表顺序无缝合并为单一 PDF</p>
+        </div>
+        <div class="file-list" id="mergeList">
+          <div class="empty-state" id="mergeEmpty" data-i18n="mEmpty">至少添加 2 份 PDF 即可合并。</div>
+        </div>
+        <div class="inline-row">
+          <input type="text" id="mergeFilename" value="merged_document.pdf" />
+          <button class="btn-primary" id="runMergeBtn" type="button" disabled style="white-space:nowrap;" data-i18n="mRunBtn">合并下载</button>
+        </div>
+      </div>
+
+      <!-- Split -->
+      <div class="panel stack-14">
+        <div class="panel-header">
+          <h2 data-i18n="sTitle">PDF 拆分 / 页面提取</h2>
+        </div>
+        <div class="dropzone compact" id="splitDrop" tabindex="0" role="button">
+          <input type="file" id="splitInput" accept="application/pdf,.pdf" hidden />
+          <h3 data-i18n="sDropTitle">点击或拖入一份待拆分 PDF</h3>
+          <p id="splitFileInfo"></p>
+        </div>
+
+        <div class="field">
+          <label for="splitMode" data-i18n="sModeLabel">拆分方式</label>
+          <select id="splitMode">
+            <option value="extract" selected data-i18n="sOptExtract">提取指定页码为一个新 PDF</option>
+            <option value="burst" data-i18n="sOptBurst">将选定页码逐页拆分为独立 PDF（打包 ZIP）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="splitRange" data-i18n="sRangeLabel">页码范围（留空代表全部页面）</label>
+          <input type="text" id="splitRange" data-i18n-placeholder="rangePlaceholder" />
+        </div>
+
+        <button class="btn-primary" id="runSplitBtn" type="button" disabled data-i18n="sRunBtn">开始拆分并下载</button>
+        <div class="result-banner" id="splitResult" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./libs/jszip.min.js"></script>
+  <script src="./libs/pdf-lib.min.js"></script>
+  <script src="./libs/pdf.worker.min.js"></script>
+  <script src="./libs/pdf.min.js"></script>
+  <script src="./libs/qpdf.js"></script>
+  <script src="./libs/pdf-to-docx-browser.min.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

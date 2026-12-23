@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormatFactory Studio — 离线静态多媒体转换与压缩工具箱</title>
+  <style>
+    :root {
+      --bg: #0a0c12;
+      --bg-elevated: #111520;
+      --bg-card: #141926;
+      --bg-card-hover: #192033;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.18);
+      --text: #eef2f8;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f9fbff;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-hover: rgba(15, 23, 42, 0.22);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      background-image:
+        radial-gradient(60% 45% at 18% 0%, rgba(16, 185, 129, 0.11), transparent 65%),
+        radial-gradient(50% 45% at 82% 8%, rgba(59, 130, 246, 0.12), transparent 65%);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 42px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #3b82f6 55%, #8b5cf6);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+    }
+    .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 12px; color: var(--text-muted); }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--text-muted);
+      background: var(--bg-card); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 999px;
+    }
+    .pill .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .theme-btn {
+      cursor: pointer; background: var(--bg-card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 13px; font-family: inherit; font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .theme-btn:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+
+    .hero { margin-bottom: 34px; }
+    .hero h2 {
+      font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 12px;
+    }
+    .hero p { color: var(--text-muted); max-width: 760px; font-size: 15px; }
+    .hero code { font-family: var(--mono); font-size: 13px; }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      position: relative; display: flex; flex-direction: column; gap: 16px;
+      text-decoration: none; color: inherit;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+      overflow: hidden; transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 0 0 auto 0;
+      height: 3px; background: var(--accent); opacity: 0.9;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--border-hover); background: var(--bg-card-hover); }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .icon-box {
+      width: 48px; height: 48px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent); flex-shrink: 0;
+    }
+    .folder-badge {
+      font-family: var(--mono); font-size: 12px; color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.12); border: 1px solid var(--border);
+      padding: 4px 9px; border-radius: 8px;
+    }
+    .card h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; }
+    .card p { font-size: 14px; color: var(--text-muted); }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+    .tag {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 500;
+    }
+    .card-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--text-muted);
+    }
+    .card-foot strong { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+    .card-image { --accent: #10b981; --accent-soft: rgba(16, 185, 129, 0.14); }
+    .card-audio { --accent: #8b5cf6; --accent-soft: rgba(139, 92, 246, 0.14); }
+    .card-video { --accent: #f43f5e; --accent-soft: rgba(244, 63, 94, 0.14); }
+    .card-pdf   { --accent: #3b82f6; --accent-soft: rgba(59, 130, 246, 0.14); }
+
+    footer {
+      margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 12.5px; color: var(--text-dim);
+    }
+    footer code { font-family: var(--mono); color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">FF</div>
+        <div>
+          <h1>FormatFactory Local Studio</h1>
+          <p data-i18n="brandSub">独立静态网页套件 · 本地离线媒体转换与压缩</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill"><span class="dot"></span><span data-i18n="privacyPill">100% 浏览器本地处理 · 零文件上传</span></span>
+        <button class="theme-btn" id="langBtn" type="button">EN</button>
+        <button class="theme-btn" id="themeBtn" type="button">切换浅色</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h2 data-i18n="heroTitle">按格式独立部署的纯静态工具箱</h2>
+      <p data-i18n-html="heroDesc">音频、视频、图片、PDF 各自位于完全独立的静态文件夹中，内置离线引擎（Canvas / UPNG / lamejs / FFmpeg.wasm / pdf-lib / pdf.js / qpdf.wasm），<strong>无需启动任何后台服务</strong>，直接双击对应 <code>index.html</code> 即可离线运行，也可直接上传至任意静态网站托管。</p>
+    </section>
+
+    <main class="grid">
+      <a class="card card-image" href="./image/index.html">
+        <div class="card-top">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <span class="folder-badge">./image/</span>
+        </div>
+        <div>
+          <h3 data-i18n="imgTitle">图片转换与压缩</h3>
+          <p data-i18n="imgDesc">支持批量互转、尺寸缩放、PNG 调色板有损压缩、指定目标体积（KB）自动压缩及交互式分屏画质对比。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">JPG / PNG / WebP / AVIF</span>
+          <span class="tag" data-i18n="imgTagEdit">裁切 / 旋转 / 剪辑</span>
+          <span class="tag" data-i18n="imgTagStitch">长图 / 宫格拼接</span>
+          <span class="tag" data-i18n="imgTag3">目标体积 KB</span>
+        </div>
+        <div class="card-foot">
+          <span data-i18n="imgEngine">引擎：Cropper.js + Canvas + UPNG.js + JSZip</span>
+          <strong data-i18n="openTool">打开工具 →</strong>
+        </div>
+      </a>
+
+      <a class="card card-audio" href="./audio/index.html">
+        <div class="card-top">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <span class="folder-badge">./audio/</span>
+        </div>
+        <div>
+          <h3 data-i18n="audTitle">音频转换与压缩</h3>
+          <p data-i18n="audDesc">支持多格式互转、从视频提取音轨、码率/采样率/声道调节、按目标体积压缩、片段裁剪与波形预览试听。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">MP3 / WAV / OGG</span>
+          <span class="tag">AAC / FLAC / Opus</span>
+          <span class="tag" data-i18n="audTag3">视频提音</span>
+          <span class="tag" data-i18n="audTag4">波形试听</span>
+        </div>
+        <div class="card-foot">
+          <span data-i18n="audEngine">引擎：FFmpeg.wasm + Web Audio / lamejs</span>
+          <strong data-i18n="openTool">打开工具 →</strong>
+        </div>
+      </a>
+
+      <a class="card card-video" href="./video/index.html">
+        <div class="card-top">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="16" rx="2"/><polygon points="23 7 17 12 23 17 23 7"/></svg>
+          </div>
+          <span class="folder-badge">./video/</span>
+        </div>
+        <div>
+          <h3 data-i18n="vidTitle">视频转换与压缩</h3>
+          <p data-i18n="vidDesc">本地浏览器离线转码，支持 CRF 画质控制、按目标大小（MB）自动计算码率压缩、分辨率缩放、高画质 GIF 导出与前后对比。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">MP4 / WebM / MOV / MKV</span>
+          <span class="tag" data-i18n="vidTag2">高质量 GIF</span>
+          <span class="tag" data-i18n="vidTag3">目标大小 MB</span>
+          <span class="tag" data-i18n="vidTag4">缩放与裁剪</span>
+        </div>
+        <div class="card-foot">
+          <span data-i18n="vidEngine">引擎：FFmpeg.wasm（纯静态离线 Blob Worker）</span>
+          <strong data-i18n="openTool">打开工具 →</strong>
+        </div>
+      </a>
+
+      <a class="card card-pdf" href="./pdf/index.html">
+        <div class="card-top">
+          <div class="icon-box" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <span class="folder-badge">./pdf/</span>
+        </div>
+        <div>
+          <h3 data-i18n="pdfTitle">PDF 转换与压缩</h3>
+          <p data-i18n="pdfDesc">集成无损结构优化、可控 DPI/目标体积强力压缩、PDF 批量转图片、多图排版转 PDF 以及 PDF 合并与拆分。</p>
+        </div>
+        <div class="tags">
+          <span class="tag" data-i18n="pdfTag1">无损 QPDF 压缩</span>
+          <span class="tag" data-i18n="pdfTagWord">PDF → Word (.docx)</span>
+          <span class="tag" data-i18n="pdfTag3">PDF ⇄ 图片</span>
+          <span class="tag" data-i18n="pdfTag4">合并与拆分</span>
+        </div>
+        <div class="card-foot">
+          <span data-i18n="pdfEngine">引擎：qpdf.wasm + pdf-to-docx + pdf-lib + pdf.js</span>
+          <strong data-i18n="openTool">打开工具 →</strong>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      <div data-i18n-html="footLeft">每个子目录（<code>image/</code>、<code>audio/</code>、<code>video/</code>、<code>pdf/</code>）均零外部路径依赖，可单独复制或部署。</div>
+      <div data-i18n-html="footRight">运行方式：直接双击 <code>index.html</code> 或任意子文件夹内的 <code>index.html</code>，无需后台服务</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const DICT = {
+        zh: {
+          pageTitle: "FormatFactory Studio — 离线静态多媒体转换与压缩工具箱",
+          brandSub: "独立静态网页套件 · 本地离线媒体转换与压缩",
+          privacyPill: "100% 浏览器本地处理 · 零文件上传",
+          themeToLight: "切换浅色",
+          themeToDark: "切换深色",
+          langToggle: "EN",
+          heroTitle: "按格式独立部署的纯静态工具箱",
+          heroDesc: "音频、视频、图片、PDF 各自位于完全独立的静态文件夹中，内置离线引擎（Canvas / UPNG / lamejs / FFmpeg.wasm / pdf-lib / pdf.js / qpdf.wasm），<strong>无需启动任何后台服务</strong>，直接双击对应 <code>index.html</code> 即可离线运行，也可直接上传至任意静态网站托管。",
+          imgTitle: "图片转换、压缩与剪辑",
+          imgDesc: "支持批量格式互转、目标体积压缩、Cropper.js 裁切旋转、调色打码水印以及长图/横拼/宫格拼接。",
+          imgTagEdit: "裁切 / 旋转 / 剪辑",
+          imgTagStitch: "长图 / 宫格拼接",
+          imgTag3: "目标体积 KB",
+          imgEngine: "引擎：Cropper.js + Canvas + UPNG.js + JSZip",
+          audTitle: "音频转换与压缩",
+          audDesc: "支持多格式互转、从视频提取音轨、码率/采样率/声道调节、按目标体积压缩、片段裁剪与波形预览试听。",
+          audTag3: "视频提音",
+          audTag4: "波形试听",
+          audEngine: "引擎：FFmpeg.wasm + Web Audio / lamejs",
+          vidTitle: "视频转换与压缩",
+          vidDesc: "本地浏览器离线转码，支持 CRF 画质控制、按目标大小（MB）自动计算码率压缩、分辨率缩放、高画质 GIF 导出与前后对比。",
+          vidTag2: "高质量 GIF",
+          vidTag3: "目标大小 MB",
+          vidTag4: "缩放与裁剪",
+          vidEngine: "引擎：FFmpeg.wasm（纯静态离线 Blob Worker）",
+          pdfTitle: "PDF 转换与压缩",
+          pdfDesc: "集成无损结构优化、可控 DPI/目标体积压缩、PDF 转 Word (.docx)、PDF ⇄ 图片互转以及 PDF 合并与拆分。",
+          pdfTag1: "无损 QPDF 压缩",
+          pdfTagWord: "PDF → Word (.docx)",
+          pdfTag3: "PDF ⇄ 图片",
+          pdfTag4: "合并与拆分",
+          pdfEngine: "引擎：qpdf.wasm + pdf-to-docx + pdf-lib + pdf.js",
+          openTool: "打开工具 →",
+          footLeft: "每个子目录（<code>image/</code>、<code>audio/</code>、<code>video/</code>、<code>pdf/</code>）均零外部路径依赖，可单独复制或部署。",
+          footRight: "运行方式：直接双击 <code>index.html</code> 或任意子文件夹内的 <code>index.html</code>，无需后台服务",
+        },
+        en: {
+          pageTitle: "FormatFactory Studio — Offline Static Media Converter & Compressor",
+          brandSub: "Standalone Static Web Suite · Local Offline Media Conversion & Compression",
+          privacyPill: "100% Local Browser Processing · Zero Uploads",
+          themeToLight: "Light Mode",
+          themeToDark: "Dark Mode",
+          langToggle: "中文",
+          heroTitle: "Standalone Pure-Static Media Converter Suite",
+          heroDesc: "Audio, video, image, and PDF tools each live in a completely self-contained static folder with bundled offline engines (Canvas / UPNG / lamejs / FFmpeg.wasm / pdf-lib / pdf.js / qpdf.wasm). <strong>No background server required</strong> — double-click any <code>index.html</code> directly or deploy to any static host.",
+          imgTitle: "Image Converter, Compressor & Editor",
+          imgDesc: "Batch format conversion, target KB compression, Cropper.js crop & rotate, color/mosaic/watermark editing, and strip/grid stitching.",
+          imgTagEdit: "Crop / Rotate / Edit",
+          imgTagStitch: "Strip & Grid Stitch",
+          imgTag3: "Target Size KB",
+          imgEngine: "Engine: Cropper.js + Canvas + UPNG.js + JSZip",
+          audTitle: "Audio Converter & Compressor",
+          audDesc: "Multi-format audio conversion, video-to-audio extraction, bitrate/sample-rate/channel controls, target size (MB), trimming, and waveform playback.",
+          audTag3: "Video Audio Extract",
+          audTag4: "Waveform Preview",
+          audEngine: "Engine: FFmpeg.wasm + Web Audio / lamejs",
+          vidTitle: "Video Converter & Compressor",
+          vidDesc: "Offline browser transcoding with CRF quality, target file size (MB) auto-bitrate, resolution/FPS scaling, palette-optimized GIF export, and video comparison.",
+          vidTag2: "High-Quality GIF",
+          vidTag3: "Target Size MB",
+          vidTag4: "Resize & Trim",
+          vidEngine: "Engine: FFmpeg.wasm (Pure-Static Blob Worker)",
+          pdfTitle: "PDF Converter & Compressor",
+          pdfDesc: "Lossless QPDF optimization, DPI & target-size compression, PDF to Word (.docx), PDF ⇄ Images, and PDF merge/split.",
+          pdfTag1: "Lossless QPDF",
+          pdfTagWord: "PDF → Word (.docx)",
+          pdfTag3: "PDF ⇄ Images",
+          pdfTag4: "Merge & Split",
+          pdfEngine: "Engine: qpdf.wasm + pdf-to-docx + pdf-lib + pdf.js",
+          openTool: "Open Tool →",
+          footLeft: "Every subfolder (<code>image/</code>, <code>audio/</code>, <code>video/</code>, <code>pdf/</code>) has zero external dependencies and can be copied or deployed standalone.",
+          footRight: "Usage: Double-click <code>index.html</code> or any subfolder's <code>index.html</code> — no backend server needed",
+        },
+      };
+
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeBtn");
+      const langBtn = document.getElementById("langBtn");
+
+      function detectLang() {
+        const qp = new URLSearchParams(location.search).get("lang");
+        if (qp === "zh" || qp === "en") return qp;
+        try {
+          const saved = localStorage.getItem("ff_studio_lang");
+          if (saved === "zh" || saved === "en") return saved;
+        } catch {}
+        const sys = (navigator.languages && navigator.languages[0]) || navigator.language || navigator.userLanguage || "en";
+        return /^zh\b/i.test(sys) ? "zh" : "en";
+      }
+
+      let currentLang = detectLang();
+      let currentTheme = "dark";
+      try { currentTheme = localStorage.getItem("ff_studio_theme") || "dark"; } catch {}
+
+      function applyTheme(t) {
+        currentTheme = t;
+        root.setAttribute("data-theme", t);
+        const d = DICT[currentLang];
+        themeBtn.textContent = t === "dark" ? d.themeToLight : d.themeToDark;
+        try { localStorage.setItem("ff_studio_theme", t); } catch {}
+      }
+
+      function applyLang(lang, persist) {
+        currentLang = lang;
+        const d = DICT[lang];
+        root.setAttribute("lang", lang === "zh" ? "zh-CN" : "en");
+        document.title = d.pageTitle;
+        langBtn.textContent = d.langToggle;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (d[k] !== undefined) el.textContent = d[k];
+        });
+        document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+          const k = el.getAttribute("data-i18n-html");
+          if (d[k] !== undefined) el.innerHTML = d[k];
+        });
+        applyTheme(currentTheme);
+        if (persist) {
+          try { localStorage.setItem("ff_studio_lang", lang); } catch {}
+        }
+      }
+
+      applyLang(currentLang, false);
+      themeBtn.addEventListener("click", () => applyTheme(currentTheme === "dark" ? "light" : "dark"));
+      langBtn.addEventListener("click", () => applyLang(currentLang === "zh" ? "en" : "zh", true));
+    })();
+  </script>
+</body>
+</html>

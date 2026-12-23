@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>视频格式转换与压缩 — FormatFactory Static Studio</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="back-link" href="../index.html" data-i18n="backHome" data-i18n-title="backHomeTitle">← 首页</a>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="16" rx="2"/><polygon points="23 7 17 12 23 17 23 7"/></svg>
+          </span>
+          <div>
+            <h1 data-i18n="title">视频格式转换与压缩</h1>
+            <p data-i18n="subtitle">基于本地 FFmpeg.wasm：MP4 / WebM / MOV / MKV / 高画质 GIF 互转、CRF 画质与目标大小 (MB) 压缩</p>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-pill" id="engineStatusBadge"><span class="dot"></span><span id="engineStatusText"></span></span>
+        <button class="btn-icon" id="langBtn" type="button" data-i18n="langToggle">EN</button>
+        <button class="btn-icon" id="themeBtn" type="button">浅色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Panel -->
+    <aside class="panel settings-panel">
+      <div class="panel-header">
+        <h2 data-i18n="panelTitle">转码与压缩参数</h2>
+        <button class="btn-ghost btn-xs" id="resetBtn" type="button" data-i18n="resetBtn">重置</button>
+      </div>
+
+      <div class="field">
+        <label for="outputFormat" data-i18n="outputFormatLabel">输出格式</label>
+        <select id="outputFormat">
+          <option value="mp4" selected data-i18n="fmtMp4">MP4（H.264 + AAC，通用推荐）</option>
+          <option value="webm_vp8" data-i18n="fmtWebm">WebM（VP8 + Opus，网页快速编码）</option>
+          <option value="mov" data-i18n="fmtMov">MOV（QuickTime H.264）</option>
+          <option value="mkv" data-i18n="fmtMkv">MKV（Matroska H.264）</option>
+          <option value="gif" data-i18n="fmtGif">GIF（调色板优化高画质动图）</option>
+          <option value="remux_mp4" data-i18n="fmtRemux">无损换封装 → MP4（极速拷贝流，不重编码）</option>
+        </select>
+        <p class="hint" id="formatHint"></p>
+      </div>
+
+      <div class="field" id="compressModeField">
+        <label data-i18n="compressModeLabel">体积控制模式</label>
+        <div class="segmented" role="group">
+          <button type="button" class="seg-btn active" data-mode="crf" data-i18n="modeCrf">画质优先 (CRF)</button>
+          <button type="button" class="seg-btn" data-mode="target" data-i18n="modeTarget">目标大小 (MB)</button>
+        </div>
+      </div>
+
+      <div class="field" id="crfField">
+        <div class="label-row">
+          <label for="crfRange" data-i18n="crfLabel">恒定画质 CRF（越大体积越小）</label>
+          <strong class="value-badge" id="crfValue">26</strong>
+        </div>
+        <input type="range" id="crfRange" min="18" max="40" step="1" value="26" />
+        <div class="chip-row">
+          <button type="button" class="chip" data-crf="20" data-i18n="crf20">高画质 20</button>
+          <button type="button" class="chip" data-crf="26" data-i18n="crf26">均衡 26</button>
+          <button type="button" class="chip" data-crf="30" data-i18n="crf30">高压缩 30</button>
+          <button type="button" class="chip" data-crf="35" data-i18n="crf35">极致小体积 35</button>
+        </div>
+      </div>
+
+      <div class="field" id="targetSizeField" hidden>
+        <div class="label-row">
+          <label for="targetMB" data-i18n="targetMBLabel">目标文件体积 (MB)</label>
+          <span class="hint-inline" data-i18n="targetMBHint">自动按时长计算视频码率</span>
+        </div>
+        <div class="inline-row">
+          <input type="number" id="targetMB" min="0.5" max="2000" step="0.5" value="8" />
+          <span class="unit">MB</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-mb="2">2 MB</button>
+          <button type="button" class="chip" data-mb="8">8 MB</button>
+          <button type="button" class="chip" data-mb="15">15 MB</button>
+          <button type="button" class="chip" data-mb="25">25 MB</button>
+          <button type="button" class="chip" data-mb="50">50 MB</button>
+        </div>
+      </div>
+
+      <div class="field" id="presetField">
+        <label for="presetSelect" data-i18n="presetLabel">编码速度预设（WASM 推荐快速）</label>
+        <select id="presetSelect">
+          <option value="ultrafast" data-i18n="presetUltrafast">Ultrafast（最快速度）</option>
+          <option value="veryfast" selected data-i18n="presetVeryfast">Veryfast（速度与压缩率均衡）</option>
+          <option value="fast" data-i18n="presetFast">Fast（更高压缩率，稍慢）</option>
+        </select>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="grid-2" id="resFpsGrid">
+        <div class="field">
+          <label for="resolutionSelect" data-i18n="resLabel">分辨率缩放</label>
+          <select id="resolutionSelect">
+            <option value="orig" selected data-i18n="resOrig">保持原分辨率</option>
+            <option value="1920" data-i18n="res1920">最大宽 1920 (1080p)</option>
+            <option value="1280" data-i18n="res1280">最大宽 1280 (720p)</option>
+            <option value="854" data-i18n="res854">最大宽 854 (480p)</option>
+            <option value="640" data-i18n="res640">最大宽 640 (360p)</option>
+            <option value="480" data-i18n="res480">最大宽 480 (GIF 推荐)</option>
+            <option value="custom" data-i18n="resCustom">自定义最大宽度</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fpsSelect" data-i18n="fpsLabel">帧率 (FPS)</label>
+          <select id="fpsSelect">
+            <option value="orig" selected data-i18n="fpsOrig">保持原帧率</option>
+            <option value="60">60 fps</option>
+            <option value="30">30 fps</option>
+            <option value="24">24 fps</option>
+            <option value="15" data-i18n="fps15">15 fps（轻量）</option>
+            <option value="10" data-i18n="fps10">10 fps（GIF 推荐）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" id="customWidthField" hidden>
+        <label for="customWidth" data-i18n="customWidthLabel">自定义最大宽度 (px，高度自动按偶数等比缩放)</label>
+        <input type="number" id="customWidth" min="120" max="3840" step="2" value="960" />
+      </div>
+
+      <div class="field" id="audioModeField">
+        <label for="audioModeSelect" data-i18n="audioModeLabel">音频轨处理</label>
+        <select id="audioModeSelect">
+          <option value="128" selected data-i18n="aud128">标准压缩音频 (128 kbps)</option>
+          <option value="64" data-i18n="aud64">轻量压缩音频 (64 kbps，更省空间)</option>
+          <option value="copy" data-i18n="audCopy">直接拷贝原音轨（不重编码）</option>
+          <option value="mute" data-i18n="audMute">静音（移除全部音轨）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label data-i18n="trimLabel">时间裁剪（秒，留空保留完整视频）</label>
+        <div class="grid-2">
+          <input type="number" id="trimStart" min="0" step="0.1" data-i18n-placeholder="trimStartPlaceholder" />
+          <input type="number" id="trimEnd" min="0" step="0.1" data-i18n-placeholder="trimEndPlaceholder" />
+        </div>
+      </div>
+
+      <div class="action-stack">
+        <button class="btn-primary" id="convertAllBtn" type="button" disabled data-i18n="convertAll">开始批量转码 / 压缩</button>
+        <button class="btn-danger" id="abortBtn" type="button" hidden data-i18n="abortBtn">中止当前转码</button>
+        <button class="btn-secondary" id="downloadZipBtn" type="button" disabled data-i18n="downloadZip">打包下载全部 (.zip)</button>
+      </div>
+    </aside>
+
+    <!-- Right Workspace -->
+    <section class="workspace">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" data-i18n-aria="dropAria">
+        <input type="file" id="fileInput" accept="video/*,.mp4,.webm,.mov,.mkv,.avi,.flv,.m4v,.gif" multiple hidden />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="15" height="16" rx="2"/><polygon points="23 7 17 12 23 17 23 7"/></svg>
+        </div>
+        <h3 data-i18n="dropTitle">拖拽视频文件到此处，或点击选择</h3>
+        <p data-i18n="dropDesc">支持 MP4、WebM、MOV、MKV、AVI、FLV、GIF 等格式，全部在浏览器本地完成离线转码</p>
+      </div>
+
+      <div class="stats-bar" id="statsBar" hidden>
+        <div class="stat-item">
+          <span data-i18n="statProgress">任务进度</span>
+          <strong id="statCount">0 / 0</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statOrig">原始总大小</span>
+          <strong id="statOrig">0 B</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statOut">处理后总大小</span>
+          <strong id="statOut">-</strong>
+        </div>
+        <div class="stat-item">
+          <span data-i18n="statSaved">累计节省</span>
+          <strong id="statSaved" class="accent-text">-</strong>
+        </div>
+        <div class="stats-actions">
+          <button class="btn-ghost btn-xs" id="clearAllBtn" type="button" data-i18n="clearAll">清空列表</button>
+        </div>
+      </div>
+
+      <div class="file-list" id="fileList">
+        <div class="empty-state" id="emptyState" data-i18n="emptyState">
+          添加视频后将自动读取分辨率与时长。建议优先处理中小体积视频（浏览器单线程 WASM 内存上限约 2GB）。
+        </div>
+      </div>
+
+      <details class="log-panel" id="logPanel">
+        <summary data-i18n="logSummary">FFmpeg 转码实时日志</summary>
+        <pre id="logOutput" data-i18n="logWaiting">等待视频任务启动...</pre>
+      </details>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./libs/jszip.min.js"></script>
+  <script src="./libs/ffmpeg/ffmpeg-static.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
